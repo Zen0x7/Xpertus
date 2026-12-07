@@ -7,11 +7,11 @@ use Tests\DuskTestCase;
 
 class HomeTest extends DuskTestCase
 {
-    public function test_muestra_el_titulo_de_la_spa(): void
+    public function test_muestra_el_formulario_de_login(): void
     {
         $this->browse(function (Browser $browser): void {
-            $browser->visit('/')
-                ->waitForText('Empresa');
+            $browser->visit('/login')
+                ->waitForText('Sign in');
         });
     }
 }

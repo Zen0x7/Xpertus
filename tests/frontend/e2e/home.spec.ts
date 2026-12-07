@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test('la SPA muestra el título', async ({ page }) => {
-    await page.goto('/');
+test('the login page renders the form', async ({ page }) => {
+    await page.goto('/login');
 
-    await expect(page.getByRole('heading', { name: 'Empresa' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByLabel('Email')).toBeVisible();
 });
 
-test('una ruta profunda también carga la SPA', async ({ page }) => {
-    await page.goto('/clientes');
+test('the home page redirects to login without a token', async ({ page }) => {
+    await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Empresa' })).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
 });

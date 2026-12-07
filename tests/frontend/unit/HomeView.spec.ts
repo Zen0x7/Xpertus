@@ -1,11 +1,26 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import HomeView from '@/views/HomeView.vue';
+import { useAuthStore } from '@/stores/auth';
+
+const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: HomeView }],
+});
 
 describe('HomeView', () => {
-    it('muestra el título de la aplicación', () => {
-        const wrapper = mount(HomeView);
+    beforeEach(() => {
+        setActivePinia(createPinia());
+    });
 
-        expect(wrapper.get('h1').text()).toBe('Empresa');
+    it('shows the authenticated user email', () => {
+        const auth = useAuthStore();
+        auth.user = { id: 1, name: 'Admin', email: 'admin@xpertus.test' };
+
+        const wrapper = mount(HomeView, { global: { plugins: [router] } });
+
+        expect(wrapper.text()).toContain('admin@xpertus.test');
     });
 });
