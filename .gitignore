@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+.env.dusk.local
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -14,6 +15,10 @@
 /.zed
 /auth.json
 /node_modules
+/coverage
+/dist
+/playwright-report
+/test-results
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot

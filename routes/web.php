@@ -1,7 +1,3 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-Route::get('/', function () {
-    return view('welcome');
-});
+// La SPA se sirve como sitio estático; las rutas HTTP de la API viven en routes/api.php.

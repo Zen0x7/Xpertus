@@ -1,24 +1,24 @@
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
-import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-    plugins: [
-        laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
-            refresh: true,
-            fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
-                }),
-            ],
-        }),
-        tailwindcss(),
-    ],
+    plugins: [vue(), tailwindcss()],
+    resolve: {
+        alias: {
+            '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+        },
+    },
+    publicDir: false,
+    build: {
+        outDir: 'dist',
+        emptyOutDir: true,
+    },
     server: {
-        watch: {
-            ignored: ['**/storage/framework/views/**'],
+        port: 5173,
+        proxy: {
+            '/api': 'http://localhost:8000',
         },
     },
 });

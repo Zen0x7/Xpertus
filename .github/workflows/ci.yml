@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verificar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar entorno PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: latest
+          extensions: mbstring, dom, fileinfo, intl, sqlite3, pcov
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Preparar entorno Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: latest
+          check-latest: true
+
+      - name: Cache de Composer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.composer/cache
+            vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Cache de npm
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-node-
+
+      - name: Cache de navegadores de Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+
+      - name: Configurar .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Instalar dependencias PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Instalar dependencias JS
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Instalar ChromeDriver para Dusk
+        run: php artisan dusk:chrome-driver --detect --no-interaction
+
+      - name: Calidad estática
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Construir artefactos
+        run: npm run build
+
+      - name: Subir artefacto del frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+          if-no-files-found: error
+
+      - name: Pruebas PHP con cobertura
+        run: |
+          mkdir -p coverage/php
+          vendor/bin/phpunit --coverage-clover=coverage/php/clover.xml --coverage-html=coverage/php/html
+
+      - name: Pruebas unitarias JS con cobertura
+        run: npm run test:unit
+
+      - name: Pruebas E2E JS
+        run: npm run test:e2e
+
+      - name: Pruebas E2E PHP
+        run: |
+          ./node_modules/.bin/concurrently -k -s first --names frontend,dusk \
+            "npm run dev -- --host 127.0.0.1 --port 5174" \
+            "sleep 3 && composer test:e2e"
+
+      - name: Subir reportes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes
+          path: |
+            coverage/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+      - name: Subir cobertura PHP a Codecov
+        if: always()
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/php/clover.xml
+          flags: php
+          fail_ci_if_error: false
+
+      - name: Subir cobertura frontend a Codecov
+        if: always()
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/frontend/lcov.info
+          flags: frontend
+          fail_ci_if_error: false
