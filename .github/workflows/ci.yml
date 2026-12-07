@@ -61,13 +61,13 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
           restore-keys: ${{ runner.os }}-playwright-
 
+      - name: Instalar dependencias PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Configurar .env
         run: |
           cp .env.example .env
           php artisan key:generate --ansi
-
-      - name: Instalar dependencias PHP
-        run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Instalar dependencias JS
         run: npm ci --no-audit --no-fund
