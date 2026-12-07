@@ -40,9 +40,6 @@
         "vue-eslint-parser": "^10.5.1",
         "vue-tsc": "^3.4.1"
     },
-    "optionalDependencies": {
-        "@laravel/multiplex": "^0.4.1"
-    },
     "dependencies": {
         "@vueuse/core": "^15.1.0",
         "pinia": "^4.1.0",
